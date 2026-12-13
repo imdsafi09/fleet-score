@@ -80,7 +80,7 @@ With `-o`, you also get `robots.csv`, `pairs.csv`, `scores.json` and two picture
 
 ## Part of a toolkit
 
-Three tools that each work alone, and together let you test multi-robot SLAM with one robot's
+Four tools that each work alone, and together let you test multi-robot SLAM with one robot's
 recording:
 
 1. [bag2fleet](https://github.com/imdsafi09/bag2fleet) splits the recording into several robots
@@ -92,6 +92,9 @@ recording:
 ```bash
 fleet-score my_bag_fleet my_run
 ```
+
+4. [bag2fault](https://github.com/imdsafi09/bag2fault) damages a recording on purpose, to find out which sensor faults break
+   your SLAM.
 
 ## Options
 
