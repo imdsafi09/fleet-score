@@ -65,7 +65,8 @@ def joining(path, title, result, limit):
     if not pairs:
         return False
     # With many pairs, colour the three that took longest and keep the others grey.
-    late = sorted(pairs, key=lambda p: -(p["joined_after_s"] or np.inf))[:3]
+    late = sorted(pairs, key=lambda p: -np.inf if p["joined_after_s"] is None
+                  else -p["joined_after_s"])[:3]
     colored = [p for p in pairs if p in late]
     figure, axis = plt.subplots(figsize=(9, 3.6), layout="constrained")
     _clean(axis)
