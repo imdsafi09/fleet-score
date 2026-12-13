@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fleet-score"
+version = "0.1.0"
+description = "A scorecard for multi-robot SLAM: is each robot right, and do their maps agree?"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Muhammad Imad" }]
+keywords = ["slam", "multi-robot", "collaborative-slam", "evaluation", "benchmark", "ros2"]
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.7"]
+dev = ["pytest>=7", "matplotlib>=3.7", "evo>=1.30"]
+
+[project.scripts]
+fleet-score = "fleet_score.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

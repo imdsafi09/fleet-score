@@ -1,0 +1,133 @@
+# fleet-score
+
+**A scorecard for multi-robot SLAM: is each robot right, and do their maps agree?**
+
+A team of robots can fail in a way a single robot cannot. Every robot may know its own path to a
+few centimetres while their maps sit a metre apart. Scoring robots one by one never shows this.
+fleet-score does.
+
+![The team's map puts robot 2 in the wrong place](docs/paths.png)
+
+## Try it
+
+```bash
+git clone https://github.com/imdsafi09/fleet-score
+cd fleet-score
+pip install -e ".[plot]"
+
+python -m fleet_score.demo demo
+fleet-score demo/truth demo/strong_radio demo/weak_radio -o demo/score
+```
+
+The demo compares two **made-up** results:
+
+```
+                 own error   team error   worst map offset   all joined   covered   data arrived
+  strong_radio      0.05 m       0.05 m             0.07 m         14 s     100 %         5.9 MB
+  weak_radio        0.05 m       0.29 m             0.68 m         41 s      94 %         1.7 MB
+```
+
+Judged one by one, the robots do equally well in both. As a team, the second result is clearly
+worse: robot 2's map is shifted and turned, the robots found each other late, and robot 3 got
+lost near the end.
+
+## Score your own result
+
+You need two folders, with one file per robot and the same names in both:
+
+```
+truth/robot1.tum          where the robots really were, all in one frame
+truth/robot2.tum
+my_run/robot1.tum         where your SLAM says they were, in its joined map
+my_run/robot2.tum
+my_run/live/robot1.tum    optional: what each robot believed while driving
+my_run/live/robot2.tum
+my_run/messages.csv       optional: the table made by fleet-radio
+```
+
+```bash
+fleet-score truth my_run
+fleet-score truth run_a run_b run_c -o comparison        # compare, and save everything
+```
+
+The files are [TUM files](https://github.com/MichaelGrupp/evo/wiki/Formats): one
+`time x y z qx qy qz qw` per line. [evo](https://github.com/MichaelGrupp/evo) can make them from a
+ROS 2 bag. Times must come from the same clock, but the rates may differ.
+
+## What the numbers mean
+
+| For each robot | |
+|---|---|
+| own error | its path fitted to the truth by itself. The same number as evo's APE with alignment |
+| team error | its path when the *whole team* is fitted to the truth as one rigid piece |
+| drift | error built up over 10 m of driving, in percent |
+| turn error | average error in direction |
+| covered | how much of the drive has a result. A robot that gets lost early must not look good |
+
+| For each pair of robots | |
+|---|---|
+| maps lie ... apart | how far one robot's map is displaced from the other's, along both their routes |
+| at shared places | how much the two maps disagree where both robots have been, such as a door they both passed |
+| joined after | when the robots knew where the other one was to within 1 m, and kept knowing it |
+
+If *team error* is much larger than *own error*, look at how your robots join their maps, not at
+their odometry. Joining times need the `live` files, because the final result is usually
+corrected afterwards.
+
+With `-o`, you also get `robots.csv`, `pairs.csv`, `scores.json` and two pictures for each run.
+
+![When the robots found each other](docs/joining.png)
+
+## Part of a toolkit
+
+Three tools that each work alone, and together let you test multi-robot SLAM with one robot's
+recording:
+
+1. [bag2fleet](https://github.com/imdsafi09/bag2fleet) splits the recording into several robots
+   and writes down where they really were.
+2. [fleet-radio](https://github.com/imdsafi09/fleet-radio) only lets messages through when the
+   robots are in range, and writes `messages.csv`.
+3. **fleet-score** tells you how well your SLAM did. It reads both directly:
+
+```bash
+fleet-score my_bag_fleet my_run
+```
+
+## Options
+
+| Option | Meaning | Default |
+|---|---|---|
+| `-o FOLDER` | save tables and pictures | only print |
+| `--joined M` | robots count as joined once they agree this well | 1 m |
+| `--meet M` | robots this close count as having been at the same place | 3 m |
+| `--segment M` | measure drift over pieces of this length | 10 m |
+| `--max-gap S` | longest gap to fill between two positions | 1 s |
+| `--scale` | also fit the size of the map, for a single camera | off |
+
+## Know the limits
+
+- **It scores paths, not maps.** Two maps whose paths fit will normally fit too, but the walls
+  themselves are never looked at.
+- **Map offsets include a little of each robot's own error,** because the place of a map is worked
+  out from its path. Differences smaller than the own errors mean nothing.
+- **Both files must follow the same point of the robot.** If the truth follows the robot's centre
+  and your SLAM the laser, the distance between them counts as error. A fixed turn, such as a
+  camera frame, is noticed and allowed for.
+- **The score is only as good as the truth.** Odometry is not truth, as it drifts.
+- **A robot that only drives in a straight line** cannot show where its map lies, so that number is
+  left out.
+
+## How it is tested
+
+Errors of a known size are put in on purpose and must come out again: a map shifted by 1 m, turned
+by 3 degrees, joined after 23 s. Own and team errors are also compared with evo on random paths
+and must be the same.
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+## License
+
+MIT
