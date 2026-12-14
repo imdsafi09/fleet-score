@@ -1,0 +1,93 @@
+# Three robots map one building with slam_toolbox's multi-robot mode, with and without one changed
+# line. Started by hand. The drives run in real time, so it takes about 20 minutes.
+name: slam_toolbox_team
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    name: ${{ matrix.version }}, ${{ matrix.case.name }}
+    runs-on: ubuntu-latest
+    container: ros:lyrical
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [unchanged, changed]
+        case:
+          - {name: direct, how: ""}
+          - {name: radio, how: "--radio examples/team_radio.yaml"}
+          - {name: start_02m_2deg, how: "--start-error 0.2 2"}
+          - {name: start_05m_5deg, how: "--start-error 0.5 5"}
+          - {name: start_1m_10deg, how: "--start-error 1 10"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: imdsafi09/bag2fleet
+          path: tools/bag2fleet
+      - uses: actions/checkout@v4
+        with:
+          repository: imdsafi09/fleet-radio
+          path: tools/ws/fleet_radio
+      - uses: actions/checkout@v4
+        with:
+          repository: SteveMacenski/slam_toolbox
+          ref: 2.10.0
+          path: tools/ws/slam_toolbox
+      - if: matrix.version == 'changed'
+        run: python3 examples/only_link_good_matches.py tools/ws/slam_toolbox/lib/karto_sdk/src/Mapper.cpp
+      - name: Install
+        run: |
+          apt-get update
+          apt-get install -y python3-venv python3-numpy python3-yaml \
+            ros-lyrical-rosbag2-storage-mcap
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install -q ./tools/bag2fleet
+          source /opt/ros/lyrical/setup.bash
+          rosdep update
+          rosdep install -y --from-paths tools/ws/slam_toolbox --ignore-src
+          colcon build --base-paths tools/ws --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+      - name: Make the recording
+        run: |
+          /tmp/venv/bin/python -m bag2fleet.demo demo/office
+          /tmp/venv/bin/bag2fleet demo/office -n 3 --route /ground_truth --separate-tf
+      - name: Run slam_toolbox
+        run: |
+          source install/setup.bash
+          for i in 1 2 3 4 5 6; do
+            python3 examples/run_slam_toolbox_team.py demo/office_fleet \
+              results/${{ matrix.version }}_${{ matrix.case.name }}_$i ${{ matrix.case.how }}
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.version }}-${{ matrix.case.name }}
+          path: results
+
+  score:
+    if: always()
+    needs: run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          path: results
+          merge-multiple: true
+      - run: |
+          pip install -q -e ".[plot]" git+https://github.com/imdsafi09/bag2fleet
+          python -m bag2fleet.demo demo/office
+          bag2fleet demo/office -n 3 --route /ground_truth --separate-tf > /dev/null
+          fleet-score demo/office_fleet results/* -o score
+      - uses: actions/upload-artifact@v4
+        with:
+          name: score
+          path: score

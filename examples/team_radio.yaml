@@ -1,0 +1,32 @@
+# fleet-radio settings for run_slam_toolbox_team.py and the bag2fleet demo building.
+positions: ../demo/office_fleet
+
+share:
+  - topic: localized_scan   # what slam_toolbox sends to the other robots
+    reliable: true
+    keep_last: 10
+
+radio:
+  range_m: 40
+  wall_db: 5
+  bandwidth_mbps: 2.0
+  latency_ms: 5
+  jitter_ms: 3
+
+walls:                      # the four solid blocks of the building
+  - [4, 4, 18, 4]
+  - [18, 4, 18, 10]
+  - [18, 10, 4, 10]
+  - [4, 10, 4, 4]
+  - [22, 4, 36, 4]
+  - [36, 4, 36, 10]
+  - [36, 10, 22, 10]
+  - [22, 10, 22, 4]
+  - [4, 14, 16, 14]
+  - [16, 14, 16, 20]
+  - [16, 20, 4, 20]
+  - [4, 20, 4, 14]
+  - [22, 14, 36, 14]
+  - [36, 14, 36, 20]
+  - [36, 20, 22, 20]
+  - [22, 20, 22, 14]
