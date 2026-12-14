@@ -86,18 +86,18 @@ used to test it, with three robots in the bag2fleet demo building, on ROS 2 Lyri
 
 ![With one line changed, the robots no longer jump](docs/slam_toolbox_team.png)
 
-Average error of the three robots in the last 10 s of each drive:
+How many drives ended well, with the three robots less than 0.1 m off on average in the last 10 s:
 
 | | slam_toolbox 2.10.0 | with one line changed |
 |---|---|---|
-| correct starts, scans sent directly | 0.03 to 1.45 m, above 0.1 m in 10 of 12 drives | 0.03 to 0.05 m in all 12 |
-| correct starts, through fleet-radio | 0.23 to 0.57 m | 0.04 m |
-| starts wrong by 0.2 m and 2° | 0.35 to 1.33 m | 0.04 m |
-| starts wrong by 0.5 m and 5° | 0.43 to 3.44 m | 0.03 m, once 0.98 m |
-| starts wrong by 1 m and 10° | 1.49 m | 0.03 m, once 1.88 m |
+| correct starts, scans sent directly | 2 of 18 | 18 of 18 |
+| correct starts, through fleet-radio | 0 of 12 | 12 of 12 |
+| starts wrong by 0.2 m and 2° | 0 of 10 | 10 of 10 |
+| starts wrong by 0.5 m and 5° | 0 of 10 | 9 of 10 |
+| starts wrong by 1 m and 10° | 0 of 10 | 7 of 10 |
 
-When the robots send nothing, the error is 0.04 m with correct starts and 0.31 m with starts wrong
-by 0.2 m and 2°.
+The good drives end 0.02 to 0.06 m off, the others 0.11 to 4.4 m. When the robots send nothing, it
+is 0.04 m with correct starts and 0.31 m with starts wrong by 0.2 m and 2°.
 
 **What goes wrong:** a robot's first scan is linked to the first scans of the other robots, even
 when they show different places. At the first map correction, about 27 s in, these links pull the
@@ -105,9 +105,8 @@ robots off. [The changed line](examples/only_link_good_matches.py) only links sc
 Then sending scans does what it should: the robots find out for themselves that they were told a
 wrong start. Not every time, as the table shows.
 
-These are 4 to 12 drives per case with one simulated recording, and the robots start 18 to 27 m
-apart. Robots that start side by side may not be affected. To repeat the test, start the
-`slam_toolbox_team` workflow, or run
+All of this is one simulated recording, and the robots start 18 to 27 m apart. Robots that start side
+by side may not be affected. To repeat the test, start the `slam_toolbox_team` workflow, or run
 [examples/run_slam_toolbox_team.py](examples/run_slam_toolbox_team.py) on a computer with ROS 2.
 
 ## Part of a toolkit
